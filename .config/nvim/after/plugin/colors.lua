@@ -91,6 +91,15 @@ vim.cmd("colorscheme cyberdream")
 
 require("kanagawa").setup({})
 vim.cmd("colorscheme kanagawa-wave")
+
+-- Make the theme background transparent so the terminal shows through.
+-- Only override bg; keep the theme's fg so dimmed colors aren't lost.
+local transparent = { "Normal", "NormalFloat", "SignColumn", "CursorLine", "LineNr", "CursorLineNr" }
+for _, name in ipairs(transparent) do
+  local hl = vim.api.nvim_get_hl(0, { name = name })
+  hl.bg = "none"
+  vim.api.nvim_set_hl(0, name, hl)
+end
 --
 --vim.cmd("colorscheme pustota")
 

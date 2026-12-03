@@ -8,5 +8,6 @@ window-padding-y = 0, 0
 #theme = "cyberdream"
 #theme = "Calamity"
 theme = "Kanagawa Wave"
+background-opacity = 0.92
 confirm-close-surface = false
 font-size = 10

@@ -5,6 +5,7 @@ pcall(require, "luarocks.loader")
 -- Standard awesome library
 local gears = require("gears")
 local awful = require("awful")
+local cairo = require("lgi").cairo
 require("awful.autofocus")
 -- Widget and layout library
 local wibox = require("wibox")
@@ -19,6 +20,7 @@ local hotkeys_popup = require("awful.hotkeys_popup")
 require("awful.hotkeys_popup.keys")
 
 local lain = require("lain")
+local rubato = require("lib.rubato")
 
 -- {{{ Error handling
 -- Check if awesome encountered an error during startup and fell back to
@@ -112,6 +114,10 @@ mykeyboardlayout = awful.widget.keyboardlayout()
 -- {{{ Wibar
 -- Create a textclock widget
 local dpi = require("beautiful.xresources").apply_dpi
+
+-- System tray with explicit icon size (reclaimed vertical room via 2px margins)
+systray = wibox.widget.systray()
+systray:set_base_size(dpi(22))
 
 mytextclock = wibox.widget.textclock("%H:%M", 30)
 mytextclock.font = "BlexMono Nerd Font Mono Medium 12"
@@ -212,7 +218,19 @@ local function set_wallpaper(s)
         if type(wallpaper) == "function" then
             wallpaper = wallpaper(s)
         end
-        gears.wallpaper.maximized(wallpaper, s, true)
+        -- Use a plain black background on vertical (portrait) monitors.
+        local geo = s.geometry
+        if geo.height > geo.width then
+            -- prepare_context already clips to this screen's region
+            local _, cr = gears.wallpaper.prepare_context(s)
+            cr:save()
+            cr.operator = cairo.Operator.SOURCE
+            cr.source = gears.color("#000000")
+            cr:paint()
+            cr:restore()
+        else
+            gears.wallpaper.maximized(wallpaper, s, true)
+        end
     end
 end
 
@@ -279,7 +297,7 @@ awful.screen.connect_for_each_screen(function(s)
                     widget = wibox.widget.textbox,
                 },
                 mykeyboardlayout,
-                wibox.container.margin(wibox.widget.systray(), 0, 0, dpi(6), dpi(6)),
+                wibox.container.margin(systray, 0, 0, dpi(2), dpi(2)),
                 mytextclock,
                 s.mylayoutbox,
             }, dpi(8), dpi(8), dpi(2), dpi(2)),
@@ -579,6 +597,57 @@ awful.rules.rules = {
     -- { rule = { class = "Firefox" },
     --   properties = { screen = 1, tag = "2" } },
 }
+-- }}}
+
+-- {{{ Animations
+-- Smooth window open/close and tag-switch animations (rubato).
+-- Alpha is handled by picom's fading; rubato drives geometry here.
+local ANIM_DURATION = 0.22  -- seconds
+
+-- Animate a client sliding/scaling into its tiled geometry on open.
+client.connect_signal("manage", function(c)
+    -- Skip during startup so initial windows don't all animate.
+    if awesome.startup then return end
+
+    local target = c:geometry()
+    local anim = rubato.timed {
+        duration = ANIM_DURATION,
+        easing   = rubato.easing.quadratic,
+        subscribed = function(t)
+            if not c.valid then return end
+            t = math.min(math.max(t, 0.05), 1.0)     -- keep geom positive
+            local w = target.width
+            local h = target.height
+            local x = target.x + (w - w * t) / 2   -- slide in from a point
+            local y = target.y + (h - h * t) / 2
+            c:geometry({ x = x, y = y, width = w * t, height = h * t })
+        end
+    }
+    anim.target = 1.0
+end)
+
+-- Shrink + fade-out on close.
+client.connect_signal("unmanage", function(c)
+    local g = c:geometry()
+    if not g or g.width == 0 or g.height == 0 then return end
+    local anim = rubato.timed {
+        duration = ANIM_DURATION,
+        easing   = rubato.easing.quadratic,
+        subscribed = function(t)
+            if not c.valid then return end
+            t = math.min(math.max(t, 0.05), 1.0)    -- keep geom positive
+            c.opacity = t
+            c:geometry({
+                x      = g.x + g.width * (1 - t) / 2,
+                y      = g.y + g.height * (1 - t) / 2,
+                width  = g.width * t,
+                height = g.height * t,
+            })
+        end
+    }
+    anim.target = 0.0
+end)
+
 -- }}}
 
 -- {{{ Signals

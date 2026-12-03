@@ -4,24 +4,26 @@ return require('packer').startup(function(use)
 
     use 'wbthomason/packer.nvim'
 
-
     use {
-        'nvim-telescope/telescope.nvim', tag = '0.1.6',
-        requires = { {'nvim-lua/plenary.nvim'} }
+        'nvim-telescope/telescope.nvim', version = '*',
+        requires = {
+            'nvim-lua/plenary.nvim',
+            -- optional but recommended
+            { 'nvim-telescope/telescope-fzf-native.nvim', run = 'make' },
+        }
     }
 
     use 'williamboman/mason.nvim'
     use 'neovim/nvim-lspconfig'
 
-    use { 'nvim-telescope/telescope-fzf-native.nvim', run = 'make' }
+    --use { 'nvim-telescope/telescope-fzf-native.nvim', run = 'make' }
 
     use 'nvim-tree/nvim-web-devicons'
 
     use {
         'nvim-treesitter/nvim-treesitter',
         run = function()
-            local ts_update = require('nvim-treesitter.install').update({ with_sync = true })
-            ts_update()
+            require('nvim-treesitter.install').update('all'):wait()
         end,
     }
 

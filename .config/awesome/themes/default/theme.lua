@@ -18,7 +18,7 @@ theme.bg_normal     = "#1e1e2e"
 theme.bg_focus      = "#4A628A"
 theme.bg_urgent     = "#f38ba8"
 theme.bg_minimize   = "#313244"
-theme.bg_systray    = "#00000000"
+theme.bg_systray    = "#1e1e2e"  -- match the opaque navy wibar
 
 theme.fg_normal     = "#cdd6f4"
 theme.fg_focus      = "#ffffff"
@@ -33,7 +33,7 @@ theme.border_marked = "#91231c"
 
 -- Bar
 theme.wibar_height       = dpi(30)
-theme.wibar_bg           = "#1e1e2e"  -- opaque: no compositor (picom) installed
+theme.wibar_bg           = "#1e1e2e"  -- opaque: translucent #ee… was showing reddish backdrop through the bar
 theme.wibar_fg           = theme.fg_normal
 theme.wibar_border_width = 0
 
